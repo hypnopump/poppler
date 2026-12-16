@@ -31,11 +31,13 @@ def make_pdf(image):
 
 
 def check(binary):
-    for width in (4095, 4096, 4097, 8193):
+    # Exercise both sides of the 4096-byte discard buffer boundary.
+    for size in (4095, 4096, 4097, 8193):
         for mask in (True, False):
-            header = b"/W %d /H 3 " % width
+            width = size * 8 - 1 if mask else size
+            header = b"/W %d /H 1 " % width
             header += b"/IM true /BPC 1 " if mask else b"/CS /G /BPC 8 "
-            data = bytes(3 * ((width + 7) // 8 if mask else width))
+            data = b" EI " + bytes(size - 4)
             for filters, stream in [
                 (b"", data),
                 (b"/F /Fl ", zlib.compress(data)),
